@@ -180,40 +180,75 @@ const Discover = () => (
   </div>
 );
 
-const Profile = ({ posts }) => (
+const Profile = ({ posts, profile, onAddPost, onEditProfile }) => (
   <div>
     <div className="profile-header">
-      <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&q=80" alt="Profile" className="profile-avatar" />
-      <h2 className="profile-name">Elena Rossi</h2>
-      <p className="profile-bio">Fashion Designer | Milan 🇮🇹<br/>Creating elegant silhouettes for the modern era.</p>
+      <img src={profile.avatar} alt="Profile" className="profile-avatar" />
+      <h2 className="profile-name">{profile.name}</h2>
+      <p className="profile-bio" style={{ whiteSpace: 'pre-wrap' }}>{profile.bio}</p>
       
       <div className="profile-stats">
         <div className="stat">
-          <span className="stat-value">142</span>
+          <span className="stat-value">{profile.postsCount}</span>
           <span className="stat-label">Posts</span>
         </div>
         <div className="stat">
-          <span className="stat-value">84.2K</span>
+          <span className="stat-value">{profile.followers}</span>
           <span className="stat-label">Followers</span>
         </div>
         <div className="stat">
-          <span className="stat-value">340</span>
+          <span className="stat-value">{profile.following}</span>
           <span className="stat-label">Following</span>
         </div>
       </div>
 
       <div className="profile-actions">
-        <button className="btn-primary">Edit Profile</button>
+        <button className="btn-primary" onClick={onEditProfile}>Edit Profile</button>
         <button className="btn-secondary">Share Profile</button>
       </div>
     </div>
     
     <div className="portfolio-grid">
+      <div className="portfolio-item add-post-tile" onClick={onAddPost}>
+        <PlusSquare size={32} />
+        <span>Add Post</span>
+      </div>
       {posts.map(p => <div key={p.id} className="portfolio-item"><img src={p.media} alt="Portfolio" /></div>)}
       {DISCOVER_IMAGES.slice(0, 4).map((img, i) => <div key={`p-${i}`} className="portfolio-item"><img src={img} alt="Portfolio" /></div>)}
     </div>
   </div>
 );
+
+const EditProfileModal = ({ profile, onClose, onSave }) => {
+  const [name, setName] = useState(profile.name);
+  const [bio, setBio] = useState(profile.bio);
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content" onClick={e => e.stopPropagation()}>
+        <div className="modal-header">
+          <div className="modal-title">Edit Profile</div>
+          <button className="icon-btn" style={{ background: 'none', border: 'none' }} onClick={onClose}>
+            <X size={20} />
+          </button>
+        </div>
+        <div className="modal-body">
+          <div className="input-group">
+            <label>Name</label>
+            <input className="form-input" value={name} onChange={e => setName(e.target.value)} />
+          </div>
+          <div className="input-group">
+            <label>Bio</label>
+            <textarea className="form-input" rows={3} value={bio} onChange={e => setBio(e.target.value)}></textarea>
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button className="btn-primary btn-full" onClick={() => onSave({ ...profile, name, bio })}>Save Changes</button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const UploadModal = ({ onClose, onUpload }) => {
   const [caption, setCaption] = useState('');
@@ -322,7 +357,17 @@ export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [activeTab, setActiveTab] = useState('home');
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [posts, setPosts] = useState(MOCK_POSTS);
+  const [userProfile, setUserProfile] = useState({
+    name: "Elena Rossi",
+    username: "@elenadesigns",
+    bio: "Fashion Designer | Milan 🇮🇹\nCreating elegant silhouettes for the modern era.",
+    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&q=80",
+    postsCount: 142,
+    followers: "84.2K",
+    following: 340
+  });
 
   if (!isAuthenticated) {
     return <AuthScreen onLogin={() => setIsAuthenticated(true)} />;
@@ -344,6 +389,7 @@ export default function App() {
       shoppingTags: []
     };
     setPosts([newPost, ...posts]);
+    setUserProfile(prev => ({ ...prev, postsCount: prev.postsCount + 1 }));
     setIsUploadOpen(false);
     setActiveTab('home');
   };
@@ -353,7 +399,7 @@ export default function App() {
       case 'home': return <HomeFeed posts={posts} />;
       case 'discover': return <Discover />;
       case 'reels': return <ReelsFeed />;
-      case 'profile': return <Profile posts={posts} />;
+      case 'profile': return <Profile posts={posts} profile={userProfile} onAddPost={() => setIsUploadOpen(true)} onEditProfile={() => setIsEditProfileOpen(true)} />;
       default: return <HomeFeed posts={posts} />;
     }
   };
@@ -409,6 +455,18 @@ export default function App() {
 
       {/* Upload Modal */}
       {isUploadOpen && <UploadModal onClose={() => setIsUploadOpen(false)} onUpload={handleUpload} />}
+      
+      {/* Edit Profile Modal */}
+      {isEditProfileOpen && (
+        <EditProfileModal 
+          profile={userProfile} 
+          onClose={() => setIsEditProfileOpen(false)} 
+          onSave={(updated) => {
+            setUserProfile(updated);
+            setIsEditProfileOpen(false);
+          }} 
+        />
+      )}
     </div>
   );
 }
